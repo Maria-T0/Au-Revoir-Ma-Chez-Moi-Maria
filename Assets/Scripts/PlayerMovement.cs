@@ -1,11 +1,12 @@
 using System.Collections;
-using System.Collections.Generic;   
+using System.Collections.Generic;
 using UnityEngine;
 
 public class playerMovement : MonoBehaviour
 {
     public float speed = 0f;
     public Rigidbody playerRigidbody;
+    [SerializeField] private Transform cameraTransform;
 
     private float horizontalInput;
     private float verticalInput;
@@ -18,8 +19,10 @@ public class playerMovement : MonoBehaviour
             playerRigidbody = GetComponent<Rigidbody>();
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        if (cameraTransform == null && Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+        }
     }
 
     void Update()
@@ -31,19 +34,13 @@ public class playerMovement : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (playerRigidbody != null)
-        {
-            // Movement using Rigidbody to respect physics.
-            Vector3 localMove = new Vector3(horizontalInput, 0f, verticalInput);
-            Vector3 worldMove = transform.TransformDirection(localMove) * speed * Time.fixedDeltaTime;
-            Vector3 newPosition = playerRigidbody.position + worldMove;
-            playerRigidbody.MovePosition(newPosition);
-        }
-        else
-        {
-            // Fallback to transform-based movement if no Rigidbody was provided.
-            transform.Translate(Vector3.forward * Time.deltaTime * speed * verticalInput);
-            transform.Translate(Vector3.right * Time.deltaTime * speed * horizontalInput);
-        }
+        // Movement using Rigidbody to respect physics.
+        Transform moveReference = cameraTransform != null ? cameraTransform : transform;
+        Vector3 forward = Vector3.ProjectOnPlane(moveReference.forward, Vector3.up).normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        Vector3 worldMove = Vector3.ClampMagnitude(right * horizontalInput + forward * verticalInput, 1f)
+            * speed * Time.fixedDeltaTime;
+        Vector3 newPosition = playerRigidbody.position + worldMove;
+        playerRigidbody.MovePosition(newPosition);
     }
 }
