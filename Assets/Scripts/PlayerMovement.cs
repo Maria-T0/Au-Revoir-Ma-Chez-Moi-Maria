@@ -1,5 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;   
+using System.Collections.Generic;
 using UnityEngine;
 
 public class playerMovement : MonoBehaviour
@@ -10,8 +10,12 @@ public class playerMovement : MonoBehaviour
     public float verticalClamp = 80f;
     public bool invertY = false;
     public Rigidbody playerRigidbody;
+<<<<<<< HEAD
     public float raycastDistance = 5f;
     public GameObject doorToDestroy;
+=======
+    [SerializeField] private Transform cameraTransform;
+>>>>>>> 85f47cd5c42f22ce894f16a6bc72b559735629d0
 
     private float horizontalInput;
     private float verticalInput;
@@ -37,10 +41,17 @@ public class playerMovement : MonoBehaviour
             playerRigidbody = GetComponent<Rigidbody>();
         }
 
+<<<<<<< HEAD
         memoryBox = FindObjectOfType<MemoryBox>();
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+=======
+        if (cameraTransform == null && Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+        }
+>>>>>>> 85f47cd5c42f22ce894f16a6bc72b559735629d0
     }
 
     void Update()
@@ -52,6 +63,7 @@ public class playerMovement : MonoBehaviour
 
     void FixedUpdate()
     {
+<<<<<<< HEAD
         MovePlayer();
         playerLook();
     }
@@ -70,6 +82,16 @@ public class playerMovement : MonoBehaviour
             transform.Translate(Vector3.forward * Time.deltaTime * speed * verticalInput);
             transform.Translate(Vector3.right * Time.deltaTime * speed * horizontalInput);
         }
+=======
+        // Movement using Rigidbody to respect physics.
+        Transform moveReference = cameraTransform != null ? cameraTransform : transform;
+        Vector3 forward = Vector3.ProjectOnPlane(moveReference.forward, Vector3.up).normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        Vector3 worldMove = Vector3.ClampMagnitude(right * horizontalInput + forward * verticalInput, 1f)
+            * speed * Time.fixedDeltaTime;
+        Vector3 newPosition = playerRigidbody.position + worldMove;
+        playerRigidbody.MovePosition(newPosition);
+>>>>>>> 85f47cd5c42f22ce894f16a6bc72b559735629d0
     }
 
     private void playerLook()
