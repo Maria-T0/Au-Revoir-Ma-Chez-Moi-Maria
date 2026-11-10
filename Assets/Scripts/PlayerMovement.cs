@@ -53,6 +53,10 @@ public class playerMovement : MonoBehaviour
     void FixedUpdate()
     {
         MovePlayer();
+    }
+
+    void LateUpdate()
+    {
         playerLook();
     }
 
@@ -74,8 +78,8 @@ public class playerMovement : MonoBehaviour
 
     private void playerLook()
     {
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
         if (invertY) mouseY = -mouseY;
 
         xRotation -= mouseY;
