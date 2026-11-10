@@ -5,18 +5,23 @@ using UnityEngine;
 public class MemoryBox : MonoBehaviour
 {
     [SerializeField] private GameObject doorCode;
-    [SerializeField] private float detectionRange = 5f;
+    [SerializeField] private float detectionRange = 2f;
+    [SerializeField] private string memoryBoxPrompt = " Press E: Memory Box";
     private playerMovement playerMovement;
     private bool memoryBoxInteracted = false;
 
-    void Start()
+
+    void Awake()
     {
-        playerMovement = FindObjectOfType<playerMovement>();
-        
         if (doorCode != null)
         {
             doorCode.SetActive(false);
         }
+    }
+
+    void Start()
+    {
+        playerMovement = FindAnyObjectByType<playerMovement>();
     }
 
     void Update()
@@ -62,5 +67,17 @@ public class MemoryBox : MonoBehaviour
     public bool IsMemoryBoxInteracted()
     {
         return memoryBoxInteracted;
+    }
+
+    public bool CanShowPrompt(Vector3 playerPosition)
+    {
+        return !memoryBoxInteracted &&
+            BatteryEnabled.isBatteryCollected &&
+            Vector3.Distance(transform.position, playerPosition) <= detectionRange;
+    }
+
+    public string GetPrompt()
+    {
+        return memoryBoxPrompt;
     }
 }

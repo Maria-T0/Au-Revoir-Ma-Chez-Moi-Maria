@@ -1,12 +1,19 @@
 using UnityEngine;
+using UnityEngine;
 
 public class BatteryEnabled : MonoBehaviour
 {
+  
     [SerializeField] private float detectionRange = 5f;
     private bool batteryCollected = false;
     
     // Static variable to track if battery was collected (persists even after object is destroyed)
     public static bool isBatteryCollected = false;
+
+    private void Awake()
+    {
+        isBatteryCollected = false;
+    }
 
     // Check if player is close and presses E to collect battery
     public bool IsBatteryCollected()

@@ -13,13 +13,22 @@ public class playerMovement : MonoBehaviour
     public float raycastDistance = 5f;
     public GameObject doorToDestroy;
 
+    [SerializeField] private string keyPrompt = "Collect Key (E)";
+    [SerializeField] private string batteryPrompt = "Collect Battery (E)";
+    [SerializeField] private string doorCodePrompt = "Collect Door Code (E)";
+    [SerializeField] private string doorPrompt = "Use Code (E)";
+    [SerializeField] private string escapedPrompt = "You escaped";
+
     private float horizontalInput;
     private float verticalInput;
     private float xRotation = 0f;
     private bool keyCollected = false;
     private bool codeFound = false;
     private bool codeRevealed = false;
+    private bool doorOpened = false;
     private MemoryBox memoryBox;
+    private string currentPrompt = "";
+    private GUIStyle promptStyle;
 
     void Start()
     {
@@ -37,7 +46,7 @@ public class playerMovement : MonoBehaviour
             playerRigidbody = GetComponent<Rigidbody>();
         }
 
-        memoryBox = FindObjectOfType<MemoryBox>();
+        memoryBox = FindAnyObjectByType<MemoryBox>();
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -47,6 +56,7 @@ public class playerMovement : MonoBehaviour
     {
         horizontalInput = Input.GetAxis("Horizontal");
         verticalInput = Input.GetAxis("Vertical");
+        UpdateInteractionPrompt();
         collectItems();
     }
 
@@ -136,10 +146,89 @@ public class playerMovement : MonoBehaviour
                 {
                     if (codeFound && collider.gameObject == doorToDestroy)
                     {
+                        doorOpened = true;
                         Destroy(doorToDestroy);
                     }
                 }
             }
         }
     }
+
+    private void UpdateInteractionPrompt()
+    {
+        currentPrompt = "";
+
+        if (doorOpened)
+        {
+            currentPrompt = escapedPrompt;
+            return;
+        }
+
+        Collider[] objectsInRange = Physics.OverlapSphere(transform.position, raycastDistance);
+
+        foreach (Collider collider in objectsInRange)
+        {
+            if (collider.CompareTag("Key") && !keyCollected)
+            {
+                currentPrompt = keyPrompt;
+                return;
+            }
+
+            if (collider.CompareTag("Battery"))
+            {
+                BatteryEnabled battery = collider.GetComponent<BatteryEnabled>();
+                if (battery != null && battery.IsPlayerInRange(transform.position))
+                {
+                    currentPrompt = batteryPrompt;
+                    return;
+                }
+            }
+
+            if (collider.CompareTag("DoorCode") && codeRevealed && memoryBox != null && memoryBox.IsMemoryBoxInteracted())
+            {
+                currentPrompt = doorCodePrompt;
+                return;
+            }
+
+            if (collider.CompareTag("Door") && codeFound && collider.gameObject == doorToDestroy)
+            {
+                currentPrompt = doorPrompt;
+                return;
+            }
+        }
+
+        if (memoryBox != null && memoryBox.CanShowPrompt(transform.position))
+        {
+            currentPrompt = memoryBox.GetPrompt();
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (string.IsNullOrEmpty(currentPrompt))
+        {
+            return;
+        }
+
+        if (promptStyle == null)
+        {
+            promptStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 24
+            };
+            promptStyle.normal.textColor = Color.white;
+        }
+
+        GUI.Label(new Rect(0f, Screen.height - 100f, Screen.width, 40f), currentPrompt, promptStyle);
+    }
 }
+
+//private void functionName(){
+//  if(hasObject == true){
+//      interact as normal
+//  }
+//  else if(hasObject == false){
+//      display hint dialogue
+//  }
+//}
