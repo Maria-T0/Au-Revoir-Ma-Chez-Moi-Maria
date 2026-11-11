@@ -10,6 +10,7 @@ public class Chest_Open : MonoBehaviour
     private bool playerInRange = false;
     private playerMovement playerController;
     [SerializeField] private string chestOpenPrompt = " Press E: Chest";
+    [SerializeField] private AudioSource openSound;
     private string currentPrompt = null;
     private GUIStyle promptStyle;
 
@@ -19,6 +20,11 @@ public class Chest_Open : MonoBehaviour
         if (battery != null)
         {
             battery.SetActive(false);
+            Debug.Log("Chest_Open: Battery found and hidden until the chest opens.", this);
+        }
+        else
+        {
+            Debug.LogWarning("Chest_Open: No battery is assigned in the Inspector.", this);
         }
     }
 
@@ -45,9 +51,14 @@ public class Chest_Open : MonoBehaviour
         currentPrompt = playerInRange && !ChestOpened && hasKey ? chestOpenPrompt : null;
 
         // If player is in range and presses E, open the chest.
-        if (!ChestOpened && playerInRange && hasKey && Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(KeyCode.E))
         {
-            openChest();
+            Debug.Log($"Chest_Open: E pressed. In range: {playerInRange}, Has key: {hasKey}, Already open: {ChestOpened}.", this);
+
+            if (!ChestOpened && playerInRange && hasKey)
+            {
+                openChest();
+            }
         }
     }
 
@@ -74,6 +85,14 @@ public class Chest_Open : MonoBehaviour
     private void openChest()
     {
         ChestOpened = true;
+        InteractionAudio.Play(openSound, transform.position, chestLid);
+
+        // Detach the battery before destroying the lid so it is not destroyed with it.
+        if (battery != null)
+        {
+            battery.transform.SetParent(null, true);
+            Debug.Log("Chest_Open: Battery detached from the chest lid.", this);
+        }
 
         if (chestLid != null)
         {

@@ -7,6 +7,7 @@ public class MemoryBox : MonoBehaviour
     [SerializeField] private GameObject doorCode;
     [SerializeField] private float detectionRange = 2f;
     [SerializeField] private string memoryBoxPrompt = " Press E: Memory Box";
+    [SerializeField] private AudioSource interactionSound;
     private playerMovement playerMovement;
     private bool memoryBoxInteracted = false;
 
@@ -28,6 +29,7 @@ public class MemoryBox : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.E))
         {
+            Debug.Log("MemoryBox: E pressed; checking interaction requirements.", this);
             TryRevealDoorCode();
         }
     }
@@ -35,22 +37,38 @@ public class MemoryBox : MonoBehaviour
     private void TryRevealDoorCode()
     {
         if (playerMovement == null)
+        {
+            Debug.LogWarning("MemoryBox: PlayerMovement reference is missing.", this);
             return;
+        }
 
         float distanceToPlayer = Vector3.Distance(transform.position, playerMovement.transform.position);
         
         if (distanceToPlayer > detectionRange)
+        {
+            Debug.Log($"MemoryBox: Player is too far away ({distanceToPlayer:F2}).", this);
             return;
+        }
 
         if (memoryBoxInteracted)
+        {
+            Debug.Log("MemoryBox: Already interacted with.", this);
             return;
+        }
 
         if (!BatteryEnabled.isBatteryCollected)
+        {
+            Debug.Log("MemoryBox: Interaction blocked because the battery has not been collected.", this);
             return;
+        }
 
         if (!playerMovement.IsKeyCollected())
+        {
+            Debug.Log("MemoryBox: Interaction blocked because the key has not been collected.", this);
             return;
+        }
 
+        Debug.Log("MemoryBox: Requirements met; revealing the door code.", this);
         RevealDoorCode();
     }
 
@@ -61,6 +79,7 @@ public class MemoryBox : MonoBehaviour
             doorCode.SetActive(true);
             memoryBoxInteracted = true;
             playerMovement.SetCodeRevealed(true);
+            InteractionAudio.Play(interactionSound, transform.position);
         }
     }
 

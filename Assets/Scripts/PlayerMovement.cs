@@ -12,15 +12,20 @@ public class playerMovement : MonoBehaviour
     public Rigidbody playerRigidbody;
     public float raycastDistance = 5f;
     public GameObject doorToDestroy;
+    [SerializeField] private float promptRefreshInterval = 0.1f;
 
     [SerializeField] private string keyPrompt = "Collect Key (E)";
     [SerializeField] private string batteryPrompt = "Collect Battery (E)";
     [SerializeField] private string doorCodePrompt = "Collect Door Code (E)";
     [SerializeField] private string doorPrompt = "Use Code (E)";
     [SerializeField] private string escapedPrompt = "You escaped";
-
+    [SerializeField] private AudioSource Key_PickupSound;
+    [SerializeField] private AudioSource doorCodePickupSound;
+    [SerializeField] private AudioSource doorOpenSound;
     private float horizontalInput;
     private float verticalInput;
+    private float pendingMouseXInput;
+    private float mouseYInput;
     private float xRotation = 0f;
     private bool keyCollected = false;
     private bool codeFound = false;
@@ -29,6 +34,8 @@ public class playerMovement : MonoBehaviour
     private MemoryBox memoryBox;
     private string currentPrompt = "";
     private GUIStyle promptStyle;
+    private float nextPromptRefresh;
+    private readonly Collider[] interactionResults = new Collider[32];
 
     void Start()
     {
@@ -46,6 +53,11 @@ public class playerMovement : MonoBehaviour
             playerRigidbody = GetComponent<Rigidbody>();
         }
 
+        if (playerRigidbody != null && playerRigidbody.interpolation == RigidbodyInterpolation.None)
+        {
+            playerRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
         memoryBox = FindAnyObjectByType<MemoryBox>();
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -56,8 +68,17 @@ public class playerMovement : MonoBehaviour
     {
         horizontalInput = Input.GetAxis("Horizontal");
         verticalInput = Input.GetAxis("Vertical");
-        UpdateInteractionPrompt();
-        collectItems();
+        pendingMouseXInput += Input.GetAxis("Mouse X") * mouseSensitivity;
+        mouseYInput = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        if (invertY) mouseYInput = -mouseYInput;
+
+        if (Time.unscaledTime >= nextPromptRefresh)
+        {
+            nextPromptRefresh = Time.unscaledTime + promptRefreshInterval;
+            UpdateInteractionPrompt();
+        }
+
+        CollectItems();
     }
 
     void FixedUpdate()
@@ -75,9 +96,20 @@ public class playerMovement : MonoBehaviour
         if (playerRigidbody != null)
         {
             Vector3 localMove = new Vector3(horizontalInput, 0f, verticalInput);
+            if (localMove.sqrMagnitude > 1f)
+            {
+                localMove.Normalize();
+            }
+
             Vector3 worldMove = transform.TransformDirection(localMove) * speed * Time.fixedDeltaTime;
             Vector3 newPosition = playerRigidbody.position + worldMove;
             playerRigidbody.MovePosition(newPosition);
+
+            if (pendingMouseXInput != 0f)
+            {
+                playerRigidbody.MoveRotation(playerRigidbody.rotation * Quaternion.Euler(0f, pendingMouseXInput, 0f));
+                pendingMouseXInput = 0f;
+            }
         }
         else
         {
@@ -88,11 +120,7 @@ public class playerMovement : MonoBehaviour
 
     private void playerLook()
     {
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
-        if (invertY) mouseY = -mouseY;
-
-        xRotation -= mouseY;
+        xRotation -= mouseYInput;
         xRotation = Mathf.Clamp(xRotation, -verticalClamp, verticalClamp);
 
         if (playerCamera != null)
@@ -100,7 +128,6 @@ public class playerMovement : MonoBehaviour
             playerCamera.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
         }
 
-        transform.Rotate(Vector3.up * mouseX);
     }
 
     public bool IsKeyCollected()
@@ -113,17 +140,19 @@ public class playerMovement : MonoBehaviour
         codeRevealed = revealed;
     }
 
-    private void collectItems() 
+    private void CollectItems() 
     {
         if (Input.GetKeyDown(KeyCode.E)) 
         {
-            Collider[] objectsInRange = Physics.OverlapSphere(transform.position, raycastDistance);
+            int objectCount = Physics.OverlapSphereNonAlloc(transform.position, raycastDistance, interactionResults);
             
-            foreach (Collider collider in objectsInRange)
+            for (int i = 0; i < objectCount; i++)
             {
+                Collider collider = interactionResults[i];
                 if (collider.CompareTag("Key"))
                 {
                     keyCollected = true;
+                    InteractionAudio.Play(Key_PickupSound, collider.transform.position, collider.transform);
                     Destroy(collider.gameObject);
                 }
                 else if (collider.CompareTag("Battery"))
@@ -132,6 +161,7 @@ public class playerMovement : MonoBehaviour
                     if (battery != null && battery.IsPlayerInRange(transform.position))
                     {
                         battery.CollectBattery();
+                        Debug.Log("playerMovement: Battery collected by player.", this);
                     }
                 }
                 else if (collider.CompareTag("DoorCode"))
@@ -139,6 +169,7 @@ public class playerMovement : MonoBehaviour
                     if (codeRevealed && collider.gameObject.activeSelf && memoryBox.IsMemoryBoxInteracted())
                     {
                         codeFound = true;
+                        InteractionAudio.Play(doorCodePickupSound, collider.transform.position, collider.transform);
                         Destroy(collider.gameObject);
                     }
                 }
@@ -147,6 +178,7 @@ public class playerMovement : MonoBehaviour
                     if (codeFound && collider.gameObject == doorToDestroy)
                     {
                         doorOpened = true;
+                        InteractionAudio.Play(doorOpenSound, collider.transform.position, collider.transform);
                         Destroy(doorToDestroy);
                     }
                 }
@@ -164,10 +196,11 @@ public class playerMovement : MonoBehaviour
             return;
         }
 
-        Collider[] objectsInRange = Physics.OverlapSphere(transform.position, raycastDistance);
+        int objectCount = Physics.OverlapSphereNonAlloc(transform.position, raycastDistance, interactionResults);
 
-        foreach (Collider collider in objectsInRange)
+        for (int i = 0; i < objectCount; i++)
         {
+            Collider collider = interactionResults[i];
             if (collider.CompareTag("Key") && !keyCollected)
             {
                 currentPrompt = keyPrompt;
