@@ -15,7 +15,7 @@ public class playerMovement : MonoBehaviour
     [SerializeField] private float promptRefreshInterval = 0.1f;
 
     [SerializeField] private string keyPrompt = "Collect Key (E)";
-    [SerializeField] private string batteryPrompt = "Collect Battery (E)";
+    [SerializeField] private string batteryPrompt = "Collect Battery (C)";
     [SerializeField] private string doorCodePrompt = "Collect Door Code (E)";
     [SerializeField] private string doorPrompt = "Use Code (E)";
     [SerializeField] private string escapedPrompt = "You escaped";
@@ -177,20 +177,23 @@ public class playerMovement : MonoBehaviour
 
     private void CollectItems() 
     {
-        if (Input.GetKeyDown(KeyCode.E)) 
+        bool interactionKeyPressed = Input.GetKeyDown(KeyCode.E);
+        bool batteryKeyPressed = Input.GetKeyDown(KeyCode.C);
+
+        if (interactionKeyPressed || batteryKeyPressed)
         {
             int objectCount = Physics.OverlapSphereNonAlloc(transform.position, raycastDistance, interactionResults);
             
             for (int i = 0; i < objectCount; i++)
             {
                 Collider collider = interactionResults[i];
-                if (collider.CompareTag("Key"))
+                if (collider.CompareTag("Key") && interactionKeyPressed)
                 {
                     keyCollected = true;
                     InteractionAudio.Play(Key_PickupSound, collider.transform.position, collider.transform);
                     Destroy(collider.gameObject);
                 }
-                else if (collider.CompareTag("Battery"))
+                else if (collider.CompareTag("Battery") && batteryKeyPressed)
                 {
                     BatteryEnabled battery = collider.GetComponent<BatteryEnabled>();
                     if (battery != null && battery.IsPlayerInRange(transform.position))
@@ -199,7 +202,7 @@ public class playerMovement : MonoBehaviour
                         Debug.Log("playerMovement: Battery collected by player.", this);
                     }
                 }
-                else if (collider.CompareTag("DoorCode"))
+                else if (collider.CompareTag("DoorCode") && interactionKeyPressed)
                 {
                     if (codeRevealed && collider.gameObject.activeSelf && memoryBox.IsMemoryBoxInteracted())
                     {
@@ -208,7 +211,7 @@ public class playerMovement : MonoBehaviour
                         Destroy(collider.gameObject);
                     }
                 }
-                else if (collider.CompareTag("Door"))
+                else if (collider.CompareTag("Door") && interactionKeyPressed)
                 {
                     if (codeFound && collider.gameObject == doorToDestroy)
                     {
