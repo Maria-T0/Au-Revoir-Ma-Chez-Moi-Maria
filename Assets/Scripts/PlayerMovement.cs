@@ -31,6 +31,7 @@ public class playerMovement : MonoBehaviour
     private bool codeFound = false;
     private bool codeRevealed = false;
     private bool doorOpened = false;
+    private bool movementLocked = false;
     private MemoryBox memoryBox;
     private string currentPrompt = "";
     private GUIStyle promptStyle;
@@ -66,11 +67,21 @@ public class playerMovement : MonoBehaviour
 
     void Update()
     {
-        horizontalInput = Input.GetAxis("Horizontal");
-        verticalInput = Input.GetAxis("Vertical");
-        pendingMouseXInput += Input.GetAxis("Mouse X") * mouseSensitivity;
-        mouseYInput = Input.GetAxis("Mouse Y") * mouseSensitivity;
-        if (invertY) mouseYInput = -mouseYInput;
+        if (movementLocked)
+        {
+            horizontalInput = 0f;
+            verticalInput = 0f;
+            pendingMouseXInput = 0f;
+            mouseYInput = 0f;
+        }
+        else
+        {
+            horizontalInput = Input.GetAxis("Horizontal");
+            verticalInput = Input.GetAxis("Vertical");
+            pendingMouseXInput += Input.GetAxis("Mouse X") * mouseSensitivity;
+            mouseYInput = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            if (invertY) mouseYInput = -mouseYInput;
+        }
 
         if (Time.unscaledTime >= nextPromptRefresh)
         {
@@ -93,6 +104,11 @@ public class playerMovement : MonoBehaviour
 
     private void MovePlayer()
     {
+        if (movementLocked)
+        {
+            return;
+        }
+
         if (playerRigidbody != null)
         {
             Vector3 localMove = new Vector3(horizontalInput, 0f, verticalInput);
@@ -120,6 +136,11 @@ public class playerMovement : MonoBehaviour
 
     private void playerLook()
     {
+        if (movementLocked)
+        {
+            return;
+        }
+
         xRotation -= mouseYInput;
         xRotation = Mathf.Clamp(xRotation, -verticalClamp, verticalClamp);
 
@@ -138,6 +159,20 @@ public class playerMovement : MonoBehaviour
     public void SetCodeRevealed(bool revealed)
     {
         codeRevealed = revealed;
+    }
+
+    public void SetMovementLocked(bool locked)
+    {
+        movementLocked = locked;
+        horizontalInput = 0f;
+        verticalInput = 0f;
+        pendingMouseXInput = 0f;
+
+        if (locked && playerRigidbody != null)
+        {
+            playerRigidbody.linearVelocity = Vector3.zero;
+            playerRigidbody.angularVelocity = Vector3.zero;
+        }
     }
 
     private void CollectItems() 

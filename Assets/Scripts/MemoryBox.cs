@@ -5,6 +5,7 @@ using UnityEngine;
 public class MemoryBox : MonoBehaviour
 {
     [SerializeField] private GameObject doorCode;
+    [SerializeField] private GameObject simonCanvas;
     [SerializeField] private float detectionRange = 2f;
     [SerializeField] private string memoryBoxPrompt = " Press E: Memory Box";
     [SerializeField] private AudioSource interactionSound;
@@ -17,6 +18,11 @@ public class MemoryBox : MonoBehaviour
         if (doorCode != null)
         {
             doorCode.SetActive(false);
+        }
+
+        if (simonCanvas != null)
+        {
+            simonCanvas.SetActive(false);
         }
     }
 
@@ -79,6 +85,11 @@ public class MemoryBox : MonoBehaviour
             doorCode.SetActive(true);
             memoryBoxInteracted = true;
             playerMovement.SetCodeRevealed(true);
+            playerMovement.SetMovementLocked(true);
+            if (simonCanvas != null)
+            {
+                simonCanvas.SetActive(true);
+            }
             InteractionAudio.Play(interactionSound, transform.position);
         }
     }
