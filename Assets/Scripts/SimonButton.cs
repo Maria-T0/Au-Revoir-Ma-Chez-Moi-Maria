@@ -8,21 +8,62 @@ public class SimonButton : MonoBehaviour
     [SerializeField] private AudioSource noteAudioSource;
     [SerializeField] private Color flashColor = new Color(1f, 1f, 1f, 0.6f);
 
+    private bool usingButtonImage;
+    private Color originalColor;
+
     private void Awake()
     {
-        if (overlayImage != null) overlayImage.enabled = false;
+        if (overlayImage == null)
+        {
+            overlayImage = GetComponent<Image>();
+            usingButtonImage = overlayImage != null;
+        }
+
+        if (overlayImage != null)
+        {
+            originalColor = overlayImage.color;
+
+            if (!usingButtonImage)
+            {
+                overlayImage.enabled = false;
+            }
+        }
     }
 
     public IEnumerator Flash(float duration)
     {
         if (noteAudioSource != null)
         {
-            noteAudioSource.Play();
+            if (noteAudioSource.clip != null)
+            {
+                noteAudioSource.PlayOneShot(noteAudioSource.clip);
+            }
+            else
+            {
+                noteAudioSource.Play();
+            }
         }
 
-        overlayImage.color = flashColor;
-        overlayImage.enabled = true;
+        if (overlayImage != null)
+        {
+            overlayImage.color = flashColor;
+
+            if (!usingButtonImage)
+            {
+                overlayImage.enabled = true;
+            }
+        }
+
         yield return new WaitForSeconds(duration);
-        overlayImage.enabled = false;
+
+        if (overlayImage != null)
+        {
+            overlayImage.color = originalColor;
+
+            if (!usingButtonImage)
+            {
+                overlayImage.enabled = false;
+            }
+        }
     }
 }

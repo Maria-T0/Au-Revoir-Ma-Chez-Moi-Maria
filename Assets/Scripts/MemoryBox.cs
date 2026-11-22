@@ -80,17 +80,33 @@ public class MemoryBox : MonoBehaviour
 
     private void RevealDoorCode()
     {
+        memoryBoxInteracted = true;
+        playerMovement.SetMovementLocked(true);
+
+        if (simonCanvas != null)
+        {
+            simonCanvas.SetActive(true);
+
+            SimonSaysGame simonSaysGame = FindAnyObjectByType<SimonSaysGame>();
+            if (simonSaysGame != null)
+            {
+                simonSaysGame.BeginAfterDelay();
+            }
+        }
+
+        InteractionAudio.Play(interactionSound, transform.position);
+    }
+
+    public void CompleteSimonSays()
+    {
         if (doorCode != null)
         {
             doorCode.SetActive(true);
-            memoryBoxInteracted = true;
+        }
+
+        if (playerMovement != null)
+        {
             playerMovement.SetCodeRevealed(true);
-            playerMovement.SetMovementLocked(true);
-            if (simonCanvas != null)
-            {
-                simonCanvas.SetActive(true);
-            }
-            InteractionAudio.Play(interactionSound, transform.position);
         }
     }
 

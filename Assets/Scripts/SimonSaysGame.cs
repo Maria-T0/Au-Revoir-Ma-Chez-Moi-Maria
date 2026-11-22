@@ -6,20 +6,63 @@ using UnityEngine.UI;
 public class SimonSaysGame : MonoBehaviour
 {
     [SerializeField] private SimonButton[] buttons;   // drag your 4 buttons here
-    [SerializeField] private Text statusText;         // or TMP_Text if using TextMeshPro
-    [SerializeField] private float flashDuration = 0.4f;
-    [SerializeField] private float gapBetweenFlashes = 0.2f;
+    [SerializeField] private float startDelay = 3f;
+    [SerializeField] private float sequenceStartPause = 2f;
+    [SerializeField] private float flashDuration = 0.7f;
+    [SerializeField] private float inputFlashDuration = 0.25f;
+    [SerializeField] private float gapBetweenFlashes = 0.6f;
+    [SerializeField] private AudioSource roundCompleteAudioSource;
+    [SerializeField] private AudioSource failureAudioSource;
+    [SerializeField] private GameObject simonCanvas;
+
+    private const int MaxRounds = 5;
 
     private List<int> sequence = new List<int>();
     private int playerIndex;
     private bool acceptingInput = false;
     private playerMovement playerMovement;
+    private bool startupStarted;
 
-    public void StartGame()
+    public void BeginAfterDelay()
+    {
+        if (startupStarted)
+        {
+            return;
+        }
+
+        startupStarted = true;
+        WireButtonClicks();
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        StartCoroutine(StartAfterDelay());
+    }
+
+    private IEnumerator StartAfterDelay()
+    {
+        float endTime = Time.time + startDelay;
+
+        while (Time.time < endTime)
+        {
+            if (buttons != null && buttons.Length > 0)
+            {
+                int randomButton = Random.Range(0, buttons.Length);
+                yield return buttons[randomButton].Flash(flashDuration);
+            }
+
+            float remainingTime = endTime - Time.time;
+            if (remainingTime > 0f)
+            {
+                yield return new WaitForSeconds(Mathf.Min(gapBetweenFlashes, remainingTime));
+            }
+        }
+
+        StartGame();
+    }
+
+    private void StartGame()
     {
         if (!BatteryEnabled.isBatteryCollected)
         {
-            statusText.text = "Insert the battery first.";
             return;
         }
 
@@ -37,22 +80,43 @@ public class SimonSaysGame : MonoBehaviour
         StartCoroutine(NextRound());
     }
 
+    private void WireButtonClicks()
+    {
+        if (buttons == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (buttons[i] == null)
+            {
+                continue;
+            }
+
+            Button button = buttons[i].GetComponent<Button>();
+            if (button != null)
+            {
+                int buttonIndex = i;
+                button.onClick.AddListener(() => OnButtonPressed(buttonIndex));
+            }
+        }
+    }
+
     private IEnumerator NextRound()
     {
         sequence.Add(Random.Range(0, buttons.Length));
         playerIndex = 0;
 
-        statusText.text = "Watch...";
         yield return PlaySequence();
 
-        statusText.text = "Your turn!";
         acceptingInput = true;
     }
 
     private IEnumerator PlaySequence()
     {
         acceptingInput = false;              // lock input during playback
-        yield return new WaitForSeconds(1f); // small pause before showing
+        yield return new WaitForSeconds(sequenceStartPause);
 
         foreach (int index in sequence)
         {
@@ -66,7 +130,13 @@ public class SimonSaysGame : MonoBehaviour
     {
         if (!acceptingInput) return;
 
-        StartCoroutine(buttons[index].Flash(flashDuration));
+        StartCoroutine(ProcessButtonPress(index));
+    }
+
+    private IEnumerator ProcessButtonPress(int index)
+    {
+        acceptingInput = false;
+        yield return buttons[index].Flash(inputFlashDuration);
 
         if (index == sequence[playerIndex])
         {
@@ -74,8 +144,40 @@ public class SimonSaysGame : MonoBehaviour
             if (playerIndex >= sequence.Count)
             {
                 acceptingInput = false;
-                statusText.text = "Correct!";
-                StartCoroutine(NextRound());
+                if (roundCompleteAudioSource != null)
+                {
+                    roundCompleteAudioSource.Play();
+                }
+
+                if (sequence.Count >= MaxRounds)
+                {
+                    if (playerMovement != null)
+                    {
+                        playerMovement.SetMovementLocked(false);
+                    }
+
+                    MemoryBox memoryBox = FindAnyObjectByType<MemoryBox>();
+                    if (memoryBox != null)
+                    {
+                        memoryBox.CompleteSimonSays();
+                    }
+
+                    if (simonCanvas != null)
+                    {
+                        simonCanvas.SetActive(false);
+                    }
+
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+
+                    yield break;
+                }
+
+                StartCoroutine(NextRoundAfterAudio());
+            }
+            else
+            {
+                acceptingInput = true;
             }
         }
         else
@@ -89,8 +191,39 @@ public class SimonSaysGame : MonoBehaviour
         acceptingInput = false;
         if (playerMovement != null)
         {
-            playerMovement.SetMovementLocked(false);
+            playerMovement.SetMovementLocked(true);
         }
-        statusText.text = $"Wrong! You reached level {sequence.Count}. Tap Start to retry.";
+
+        if (failureAudioSource != null)
+        {
+            failureAudioSource.Play();
+        }
+
+        StartCoroutine(RestartAfterFailure());
+    }
+
+    private IEnumerator NextRoundAfterAudio()
+    {
+        yield return WaitForAudio(roundCompleteAudioSource);
+        StartCoroutine(NextRound());
+    }
+
+    private IEnumerator RestartAfterFailure()
+    {
+        yield return WaitForAudio(failureAudioSource);
+        yield return new WaitForSeconds(0.5f);
+        sequence.Clear();
+        StartCoroutine(NextRound());
+    }
+
+    private IEnumerator WaitForAudio(AudioSource audioSource)
+    {
+        if (audioSource != null)
+        {
+            while (audioSource.isPlaying)
+            {
+                yield return null;
+            }
+        }
     }
 }
