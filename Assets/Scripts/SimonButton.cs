@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 public class SimonButton : MonoBehaviour
 {
+    // Represents one clickable Simon Says button and its visual/audio feedback.
     [SerializeField] private Image overlayImage; // the image you have over the button
     [SerializeField] private AudioSource noteAudioSource;
     [SerializeField] private Color flashColor = new Color(1f, 1f, 1f, 0.6f);
@@ -13,6 +14,7 @@ public class SimonButton : MonoBehaviour
 
     private void Awake()
     {
+        // Use the assigned overlay, or fall back to this button's Image component.
         if (overlayImage == null)
         {
             overlayImage = GetComponent<Image>();
@@ -32,6 +34,7 @@ public class SimonButton : MonoBehaviour
 
     public IEnumerator Flash(float duration)
     {
+        // Play the button note and show the flash color for the requested duration.
         if (noteAudioSource != null)
         {
             if (noteAudioSource.clip != null)

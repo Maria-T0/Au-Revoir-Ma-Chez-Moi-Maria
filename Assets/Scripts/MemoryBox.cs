@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class MemoryBox : MonoBehaviour
 {
+    // Opens the Simon Says puzzle after the player has collected the required items.
     [SerializeField] private GameObject doorCode;
     [SerializeField] private GameObject simonCanvas;
     [SerializeField] private float detectionRange = 2f;
@@ -15,6 +16,7 @@ public class MemoryBox : MonoBehaviour
 
     void Awake()
     {
+        // Keep the door code and Simon UI hidden until their requirements are met.
         if (doorCode != null)
         {
             doorCode.SetActive(false);
@@ -33,6 +35,7 @@ public class MemoryBox : MonoBehaviour
 
     void Update()
     {
+        // Listen for the interaction key and check whether the player is close enough.
         if (Input.GetKeyDown(KeyCode.E))
         {
             Debug.Log("MemoryBox: E pressed; checking interaction requirements.", this);
@@ -42,6 +45,7 @@ public class MemoryBox : MonoBehaviour
 
     private void TryRevealDoorCode()
     {
+        // Verify distance, battery, key, and one-time interaction requirements.
         if (playerMovement == null)
         {
             Debug.LogWarning("MemoryBox: PlayerMovement reference is missing.", this);
@@ -80,6 +84,7 @@ public class MemoryBox : MonoBehaviour
 
     private void RevealDoorCode()
     {
+        // Lock the player, show the Simon UI, and start its delayed preview.
         memoryBoxInteracted = true;
         playerMovement.SetMovementLocked(true);
 
@@ -99,6 +104,7 @@ public class MemoryBox : MonoBehaviour
 
     public void CompleteSimonSays()
     {
+        // Reveal and enable the door code after all Simon Says rounds are complete.
         if (doorCode != null)
         {
             doorCode.SetActive(true);

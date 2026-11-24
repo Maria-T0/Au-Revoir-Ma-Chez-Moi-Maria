@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class Chest_Open : MonoBehaviour
 {
+    // Opens the chest when the player is nearby and has collected the key.
     public Transform chestLid;
     public GameObject battery;
     public float detectionRange = 5f;
@@ -16,6 +17,7 @@ public class Chest_Open : MonoBehaviour
 
     void Start()
     {
+        // Hide the battery until the chest has been opened.
         // Battery is hidden until the chest is opened.
         if (battery != null)
         {
@@ -30,9 +32,7 @@ public class Chest_Open : MonoBehaviour
 
     void Update()
     {
-        
-
-        // Check if player is within range using OverlapSphere.
+        // Check whether the player is nearby and update the interaction prompt.
         Collider[] playersInRange = Physics.OverlapSphere(transform.position, detectionRange);
         playerInRange = false;
         playerController = null;
@@ -64,6 +64,7 @@ public class Chest_Open : MonoBehaviour
 
     private void OnGUI()
     {
+        // Draw the chest interaction prompt when the player can open it.
         if (string.IsNullOrEmpty(currentPrompt))
         {
             return;
@@ -84,6 +85,7 @@ public class Chest_Open : MonoBehaviour
 
     private void openChest()
     {
+        // Detach and reveal the battery, then remove the chest lid.
         ChestOpened = true;
         InteractionAudio.Play(openSound, transform.position, chestLid);
 

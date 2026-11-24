@@ -1,9 +1,11 @@
 using System.Collections;
+using System;
 using System.Collections.Generic;   
 using UnityEngine;
 
 public class playerMovement : MonoBehaviour
 {
+    // Handles first-person movement, camera look, and nearby item interactions.
     public float speed = 0f; 
     public Transform playerCamera;
     public float mouseSensitivity = 100f;
@@ -22,6 +24,7 @@ public class playerMovement : MonoBehaviour
     [SerializeField] private AudioSource Key_PickupSound;
     [SerializeField] private AudioSource doorCodePickupSound;
     [SerializeField] private AudioSource doorOpenSound;
+    public static event Action DoorCodeCollected;
     private float horizontalInput;
     private float verticalInput;
     private float pendingMouseXInput;
@@ -40,6 +43,7 @@ public class playerMovement : MonoBehaviour
 
     void Start()
     {
+        // Find missing component references and initialize the player cursor state.
         if (playerCamera == null)
         {
             Camera cam = GetComponentInChildren<Camera>();
@@ -67,6 +71,7 @@ public class playerMovement : MonoBehaviour
 
     void Update()
     {
+        // Read movement input, refresh prompts, and process collectible interactions.
         if (movementLocked)
         {
             horizontalInput = 0f;
@@ -94,16 +99,19 @@ public class playerMovement : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Apply movement through the physics system.
         MovePlayer();
     }
 
     void LateUpdate()
     {
+        // Apply camera rotation after the player movement update.
         playerLook();
     }
 
     private void MovePlayer()
     {
+        // Stop movement while a puzzle is active; otherwise move the player normally.
         if (movementLocked)
         {
             return;
@@ -163,6 +171,7 @@ public class playerMovement : MonoBehaviour
 
     public void SetMovementLocked(bool locked)
     {
+        // Enable or disable movement and clear existing velocity when locking the player.
         movementLocked = locked;
         horizontalInput = 0f;
         verticalInput = 0f;
@@ -177,6 +186,7 @@ public class playerMovement : MonoBehaviour
 
     private void CollectItems() 
     {
+        // Detect nearby tagged objects and collect them using their interaction keys.
         bool interactionKeyPressed = Input.GetKeyDown(KeyCode.E);
         bool batteryKeyPressed = Input.GetKeyDown(KeyCode.C);
 
@@ -209,6 +219,7 @@ public class playerMovement : MonoBehaviour
                         codeFound = true;
                         InteractionAudio.Play(doorCodePickupSound, collider.transform.position, collider.transform);
                         Destroy(collider.gameObject);
+                        DoorCodeCollected?.Invoke();
                     }
                 }
                 else if (collider.CompareTag("Door") && interactionKeyPressed)
@@ -226,6 +237,7 @@ public class playerMovement : MonoBehaviour
 
     private void UpdateInteractionPrompt()
     {
+        // Choose the correct on-screen prompt for the nearest available interaction.
         currentPrompt = "";
 
         if (doorOpened)

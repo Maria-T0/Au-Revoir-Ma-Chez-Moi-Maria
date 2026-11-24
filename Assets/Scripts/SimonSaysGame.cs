@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 public class SimonSaysGame : MonoBehaviour
 {
+    // Controls the Simon Says sequence, round progression, sounds, and puzzle completion.
     [SerializeField] private SimonButton[] buttons;   // drag your 4 buttons here
     [SerializeField] private float startDelay = 3f;
     [SerializeField] private float sequenceStartPause = 2f;
@@ -25,6 +26,7 @@ public class SimonSaysGame : MonoBehaviour
 
     public void BeginAfterDelay()
     {
+        // Called when the memory-box UI opens; the preview runs before the first round.
         if (startupStarted)
         {
             return;
@@ -39,6 +41,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator StartAfterDelay()
     {
+        // Show random button flashes during startup while input remains disabled.
         float endTime = Time.time + startDelay;
 
         while (Time.time < endTime)
@@ -61,6 +64,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private void StartGame()
     {
+        // Reset progress and begin the first round after the battery requirement is met.
         if (!BatteryEnabled.isBatteryCollected)
         {
             return;
@@ -82,6 +86,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private void WireButtonClicks()
     {
+        // Connect each UI Button automatically so scene OnClick events are not required.
         if (buttons == null)
         {
             return;
@@ -105,6 +110,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator NextRound()
     {
+        // Add one random button and play the complete sequence back to the player.
         sequence.Add(Random.Range(0, buttons.Length));
         playerIndex = 0;
 
@@ -115,6 +121,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator PlaySequence()
     {
+        // Display the sequence one button at a time while input is disabled.
         acceptingInput = false;              // lock input during playback
         yield return new WaitForSeconds(sequenceStartPause);
 
@@ -128,6 +135,7 @@ public class SimonSaysGame : MonoBehaviour
     // Called by each button's OnClick (or via pointer handlers)
     public void OnButtonPressed(int index)
     {
+        // Receive the player's button choice and provide immediate feedback.
         if (!acceptingInput) return;
 
         StartCoroutine(ProcessButtonPress(index));
@@ -135,6 +143,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator ProcessButtonPress(int index)
     {
+        // Flash the selected button, then compare it with the expected sequence value.
         acceptingInput = false;
         yield return buttons[index].Flash(inputFlashDuration);
 
@@ -188,6 +197,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private void GameOver()
     {
+        // Play the failure sound, clear progress, and restart from round one.
         acceptingInput = false;
         if (playerMovement != null)
         {
@@ -204,12 +214,14 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator NextRoundAfterAudio()
     {
+        // Wait for the round-complete sound before beginning the next sequence.
         yield return WaitForAudio(roundCompleteAudioSource);
         StartCoroutine(NextRound());
     }
 
     private IEnumerator RestartAfterFailure()
     {
+        // Pause after the failure sound before starting the new sequence.
         yield return WaitForAudio(failureAudioSource);
         yield return new WaitForSeconds(0.5f);
         sequence.Clear();
@@ -218,6 +230,7 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator WaitForAudio(AudioSource audioSource)
     {
+        // Wait until an optional audio source has finished playing.
         if (audioSource != null)
         {
             while (audioSource.isPlaying)
