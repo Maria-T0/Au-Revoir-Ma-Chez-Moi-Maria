@@ -8074,16 +8074,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed: 5
   playerCamera: {fileID: 330585546}
-  mouseSensitivity: 10
+  mouseSensitivity: 5
   verticalClamp: 80
   invertY: 0
   playerRigidbody: {fileID: 1373616008}
   raycastDistance: 2.5
   doorToDestroy: {fileID: 1150680545}
   promptRefreshInterval: 0.1
-  keyPrompt: Collect Key (E)
+  keyPrompt: Collect Key (C)
   batteryPrompt: Collect Battery(C)
-  doorCodePrompt: Collect Door Code (E)
+  doorCodePrompt: Collect Door Code (C)
   doorPrompt: Open Door (E)
   escapedPrompt: You escaped!
   Key_PickupSound: {fileID: 385718688}
@@ -17156,6 +17156,8 @@ MonoBehaviour:
   battery: {fileID: 1480751741}
   detectionRange: 3
   ChestOpened: 0
+  playerCamera: {fileID: 0}
+  cannotOpenPrompt: Cannot open - collect the Key
   chestOpenPrompt: Open Chest (E)
   openSound: {fileID: 1632074755}
 --- !u!65 &1632074752
@@ -17454,7 +17456,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1670774502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21359,6 +21361,8 @@ MonoBehaviour:
   simonCanvas: {fileID: 11555884}
   detectionRange: 5
   memoryBoxPrompt: Insert Battery into toy (E)
+  cannotInteractPrompt: Cannot interact - collect the Battery and Key
+  playerCamera: {fileID: 0}
   interactionSound: {fileID: 1952101074}
 --- !u!65 &1952101066
 BoxCollider:
@@ -21394,13 +21398,13 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 3cdce66e77451e942958f4c526127641, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 0.496
-  m_Pitch: 1
+  m_Volume: 0.091
+  m_Pitch: 0.67
   Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
-  Priority: 128
+  Priority: 14
   DopplerLevel: 1
   MinDistance: 1
   MaxDistance: 500
@@ -21438,7 +21442,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0

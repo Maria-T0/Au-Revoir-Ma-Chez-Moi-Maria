@@ -8,17 +8,29 @@ public class Chest_Open : MonoBehaviour
     public GameObject battery;
     public float detectionRange = 5f;
     public bool ChestOpened = false;
-    private bool playerInRange = false;
-    private playerMovement playerController;
+    [SerializeField] private Transform playerCamera;
+    [SerializeField] private string cannotOpenPrompt = "Cannot open - collect the Key";
     [SerializeField] private string chestOpenPrompt = " Press E: Chest";
     [SerializeField] private AudioSource openSound;
+    private bool playerInRange = false;
+    private playerMovement playerController;
     private string currentPrompt = null;
     private GUIStyle promptStyle;
 
     void Start()
     {
+        playerController = FindAnyObjectByType<playerMovement>();
+
+        if (playerCamera == null)
+        {
+            Camera camera = Camera.main;
+            if (camera != null)
+            {
+                playerCamera = camera.transform;
+            }
+        }
+
         // Hide the battery until the chest has been opened.
-        // Battery is hidden until the chest is opened.
         if (battery != null)
         {
             battery.SetActive(false);
@@ -32,34 +44,41 @@ public class Chest_Open : MonoBehaviour
 
     void Update()
     {
-        // Check whether the player is nearby and update the interaction prompt.
-        Collider[] playersInRange = Physics.OverlapSphere(transform.position, detectionRange);
-        playerInRange = false;
-        playerController = null;
+        // Raycast through the player's camera to detect the chest.
+        playerInRange = IsPlayerLookingAtChest();
 
-        foreach (Collider collider in playersInRange)
+        if (!ChestOpened && playerInRange)
         {
-            if (collider.CompareTag("Player"))
+            bool hasKey = playerController != null && playerController.IsKeyCollected();
+            currentPrompt = hasKey ? chestOpenPrompt : cannotOpenPrompt;
+
+            if (hasKey && Input.GetKeyDown(KeyCode.E))
             {
-                playerInRange = true;
-                playerController = collider.GetComponentInParent<playerMovement>();
-                break;
-            }
-        }
-
-        bool hasKey = playerController != null && playerController.IsKeyCollected();
-        currentPrompt = playerInRange && !ChestOpened && hasKey ? chestOpenPrompt : null;
-
-        // If player is in range and presses E, open the chest.
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            Debug.Log($"Chest_Open: E pressed. In range: {playerInRange}, Has key: {hasKey}, Already open: {ChestOpened}.", this);
-
-            if (!ChestOpened && playerInRange && hasKey)
-            {
+                Debug.Log("Chest_Open: E pressed; opening chest.", this);
                 openChest();
             }
         }
+        else
+        {
+            currentPrompt = null;
+        }
+    }
+
+    private bool IsPlayerLookingAtChest()
+    {
+        if (playerCamera == null)
+        {
+            return false;
+        }
+
+        RaycastHit hit;
+        if (!Physics.Raycast(playerCamera.position, playerCamera.forward, out hit, detectionRange))
+        {
+            return false;
+        }
+
+        Transform hitTransform = hit.collider.transform;
+        return hitTransform == transform || hitTransform.IsChildOf(transform) || transform.IsChildOf(hitTransform);
     }
 
     private void OnGUI()
@@ -109,4 +128,3 @@ public class Chest_Open : MonoBehaviour
         }
     }
 }
-                    

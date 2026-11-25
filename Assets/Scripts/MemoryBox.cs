@@ -7,11 +7,16 @@ public class MemoryBox : MonoBehaviour
     // Opens the Simon Says puzzle after the player has collected the required items.
     [SerializeField] private GameObject doorCode;
     [SerializeField] private GameObject simonCanvas;
-    [SerializeField] private float detectionRange = 2f;
-    [SerializeField] private string memoryBoxPrompt = " Press E: Memory Box";
+    [SerializeField] private float detectionRange = 5f;
+    [SerializeField] private string memoryBoxPrompt = "Press E: Memory Box";
+    [SerializeField] private string cannotInteractPrompt = "Cannot interact - collect the Battery and Key";
+    [SerializeField] private Transform playerCamera;
     [SerializeField] private AudioSource interactionSound;
+
     private playerMovement playerMovement;
     private bool memoryBoxInteracted = false;
+    private bool showPrompt = false;
+    private GUIStyle promptStyle;
 
 
     void Awake()
@@ -31,16 +36,45 @@ public class MemoryBox : MonoBehaviour
     void Start()
     {
         playerMovement = FindAnyObjectByType<playerMovement>();
+
+        if (playerCamera == null)
+        {
+            Camera camera = Camera.main;
+            if (camera != null)
+            {
+                playerCamera = camera.transform;
+            }
+        }
+
+        promptStyle = null;
     }
 
     void Update()
     {
-        // Listen for the interaction key and check whether the player is close enough.
-        if (Input.GetKeyDown(KeyCode.E))
+        showPrompt = CanShowPrompt();
+
+        if (showPrompt && Input.GetKeyDown(KeyCode.E))
         {
             Debug.Log("MemoryBox: E pressed; checking interaction requirements.", this);
             TryRevealDoorCode();
         }
+    }
+
+    private bool IsPlayerLookingAtMemoryBox()
+    {
+        if (playerCamera == null)
+        {
+            return false;
+        }
+
+        RaycastHit hit;
+        if (!Physics.Raycast(playerCamera.position, playerCamera.forward, out hit, detectionRange))
+        {
+            return false;
+        }
+
+        Transform hitTransform = hit.collider.transform;
+        return hitTransform == transform || hitTransform.IsChildOf(transform) || transform.IsChildOf(hitTransform);
     }
 
     private void TryRevealDoorCode()
@@ -52,11 +86,9 @@ public class MemoryBox : MonoBehaviour
             return;
         }
 
-        float distanceToPlayer = Vector3.Distance(transform.position, playerMovement.transform.position);
-        
-        if (distanceToPlayer > detectionRange)
+        if (!IsPlayerLookingAtMemoryBox())
         {
-            Debug.Log($"MemoryBox: Player is too far away ({distanceToPlayer:F2}).", this);
+            Debug.Log("MemoryBox: Player is not looking at the box.", this);
             return;
         }
 
@@ -86,6 +118,7 @@ public class MemoryBox : MonoBehaviour
     {
         // Lock the player, show the Simon UI, and start its delayed preview.
         memoryBoxInteracted = true;
+        showPrompt = false;
         playerMovement.SetMovementLocked(true);
 
         if (simonCanvas != null)
@@ -121,15 +154,54 @@ public class MemoryBox : MonoBehaviour
         return memoryBoxInteracted;
     }
 
+    private bool CanShowPrompt()
+    {
+        return !memoryBoxInteracted && IsPlayerLookingAtMemoryBox();
+    }
+
     public bool CanShowPrompt(Vector3 playerPosition)
     {
-        return !memoryBoxInteracted &&
-            BatteryEnabled.isBatteryCollected &&
-            Vector3.Distance(transform.position, playerPosition) <= detectionRange;
+        float distance = Vector3.Distance(transform.position, playerPosition);
+        return !memoryBoxInteracted && distance <= detectionRange && IsPlayerLookingAtMemoryBox();
     }
 
     public string GetPrompt()
     {
+        if (!BatteryEnabled.isBatteryCollected)
+        {
+            return "Cannot interact - collect the Battery";
+        }
+
+        if (playerMovement != null && !playerMovement.IsKeyCollected())
+        {
+            return "Cannot interact - collect the Key";
+        }
+
         return memoryBoxPrompt;
+    }
+
+    public string CannotInteractPrompt
+    {
+        get { return cannotInteractPrompt; }
+    }
+
+    private void OnGUI()
+    {
+        if (!showPrompt)
+        {
+            return;
+        }
+
+        if (promptStyle == null)
+        {
+            promptStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 24
+            };
+            promptStyle.normal.textColor = Color.white;
+        }
+
+        GUI.Label(new Rect(0f, Screen.height - 100f, Screen.width, 40f), GetPrompt(), promptStyle);
     }
 }
