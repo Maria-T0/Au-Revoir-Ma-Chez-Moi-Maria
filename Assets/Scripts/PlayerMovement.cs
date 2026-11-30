@@ -164,6 +164,11 @@ public class playerMovement : MonoBehaviour
         return keyCollected;
     }
 
+    public bool IsDoorCodeCollected()
+    {
+        return codeFound;
+    }
+
     public void SetCodeRevealed(bool revealed)
     {
         codeRevealed = revealed;
@@ -214,21 +219,12 @@ public class playerMovement : MonoBehaviour
                 }
                 else if (collider.CompareTag("DoorCode") && collectKeyPressed)
                 {
-                    if (codeRevealed && collider.gameObject.activeSelf && memoryBox.IsMemoryBoxInteracted())
+                    if (codeRevealed && collider.gameObject.activeSelf && memoryBox != null && memoryBox.IsMemoryBoxInteracted())
                     {
                         codeFound = true;
                         InteractionAudio.Play(doorCodePickupSound, collider.transform.position, collider.transform);
                         Destroy(collider.gameObject);
                         DoorCodeCollected?.Invoke();
-                    }
-                }
-                else if (collider.CompareTag("Door") && doorInteractionKeyPressed)
-                {
-                    if (codeFound && collider.gameObject == doorToDestroy)
-                    {
-                        doorOpened = true;
-                        InteractionAudio.Play(doorOpenSound, collider.transform.position, collider.transform);
-                        Destroy(doorToDestroy);
                     }
                 }
             }
@@ -272,12 +268,6 @@ public class playerMovement : MonoBehaviour
                 currentPrompt = doorCodePrompt;
                 return;
             }
-
-            if (collider.CompareTag("Door") && codeFound && collider.gameObject == doorToDestroy)
-            {
-                currentPrompt = doorPrompt;
-                return;
-            }
         }
     }
 
@@ -309,4 +299,4 @@ public class playerMovement : MonoBehaviour
 //  else if(hasObject == false){
 //      display hint dialogue
 //  }
-//}
+//}//}

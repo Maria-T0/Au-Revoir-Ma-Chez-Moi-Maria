@@ -8,10 +8,11 @@ public class SimonSaysGame : MonoBehaviour
     // Controls the Simon Says sequence, round progression, sounds, and puzzle completion.
     [SerializeField] private SimonButton[] buttons;   // drag your 4 buttons here
     [SerializeField] private float startDelay = 3f;
-    [SerializeField] private float sequenceStartPause = 2f;
-    [SerializeField] private float flashDuration = 0.7f;
+    [SerializeField] private float sequenceStartPause = 0.5f;
+    [SerializeField] private float flashDuration = 0.5f;
     [SerializeField] private float inputFlashDuration = 0.25f;
-    [SerializeField] private float gapBetweenFlashes = 0.6f;
+    [SerializeField] private float gapBetweenFlashes = 0.25f;
+    [SerializeField] private float roundCompletePause = 0.25f;
     [SerializeField] private AudioSource roundCompleteAudioSource;
     [SerializeField] private AudioSource failureAudioSource;
     [SerializeField] private GameObject simonCanvas;
@@ -214,8 +215,8 @@ public class SimonSaysGame : MonoBehaviour
 
     private IEnumerator NextRoundAfterAudio()
     {
-        // Wait for the round-complete sound before beginning the next sequence.
-        yield return WaitForAudio(roundCompleteAudioSource);
+        // Give feedback briefly, then begin the next round.
+        yield return new WaitForSeconds(roundCompletePause);
         StartCoroutine(NextRound());
     }
 

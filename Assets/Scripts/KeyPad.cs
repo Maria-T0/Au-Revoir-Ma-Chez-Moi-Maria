@@ -1,7 +1,8 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI; 
+using UnityEngine.UI;
+using TMPro;
 
 
 public class KeyPad : MonoBehaviour
@@ -9,9 +10,11 @@ public class KeyPad : MonoBehaviour
     [SerializeField] private AudioSource keypadAudioSource;
     [SerializeField] private AudioSource keypadFailureAudioSource;
     [SerializeField] private string correctCode = "1111"; 
-    [SerializeField] private Text codeDisplay;
+    [SerializeField] private TMP_Text codeDisplay;
     [SerializeField] private Button[] digitButtons;
-    [SerializeField] private Canvas keypadCanvas;
+    [SerializeField] private GameObject keypadUI;
+    [SerializeField] private GameObject keypadObject;
+    [SerializeField] private KeyCode interactionKey = KeyCode.E;
     [SerializeField] private GameObject doorToDestroy;
     [SerializeField] private float detectionRange = 5f;
     [SerializeField] private string keypadPrompt = "Press E: Use Keypad";
@@ -20,6 +23,7 @@ public class KeyPad : MonoBehaviour
     private string enteredCode = "";
     private playerMovement playerController;
     private bool keypadOpen;
+    private bool keypadSolved;
     private bool showPrompt;
     private GUIStyle promptStyle;
 
@@ -30,14 +34,23 @@ public class KeyPad : MonoBehaviour
             keypadAudioSource = GetComponent<AudioSource>();
         }
 
-        if (keypadCanvas == null)
+        if (keypadUI == null)
         {
-            keypadCanvas = GetComponent<Canvas>();
+            Canvas canvas = GetComponentInChildren<Canvas>(true);
+            if (canvas != null)
+            {
+                keypadUI = canvas.gameObject;
+            }
         }
 
-        if (keypadCanvas != null)
+        if (keypadObject == null)
         {
-            keypadCanvas.gameObject.SetActive(false);
+            keypadObject = gameObject;
+        }
+
+        if (keypadUI != null)
+        {
+            keypadUI.SetActive(false);
         }
 
         playerController = FindAnyObjectByType<playerMovement>();
@@ -68,10 +81,18 @@ public class KeyPad : MonoBehaviour
         }
 
         promptStyle = null;
+
+        keypadPrompt = "Press " + interactionKey.ToString() + ": Use Keypad";
     }
 
     private void Update()
     {
+        if (keypadSolved)
+        {
+            showPrompt = false;
+            return;
+        }
+
         if (keypadOpen)
         {
             showPrompt = false;
@@ -84,29 +105,70 @@ public class KeyPad : MonoBehaviour
             return;
         }
 
-        showPrompt = IsPlayerLookingAtKeypad();
-
-        if (showPrompt && Input.GetKeyDown(KeyCode.E))
+        if (playerController == null)
         {
-            OpenKeypad();
+            playerController = FindAnyObjectByType<playerMovement>();
+        }
+
+        bool isLookingAtKeypad = IsPlayerLookingAtKeypad();
+
+        if (isLookingAtKeypad)
+        {
+            if (playerController != null && playerController.IsDoorCodeCollected())
+            {
+                keypadPrompt = "Press " + interactionKey.ToString() + ": Use Keypad";
+                showPrompt = true;
+
+                if (Input.GetKeyDown(interactionKey))
+                {
+                    OpenKeypad();
+                }
+            }
+            else
+            {
+                keypadPrompt = "Keypad currently not interactable";
+                showPrompt = true;
+            }
+        }
+        else
+        {
+            showPrompt = false;
         }
     }
 
     private bool IsPlayerLookingAtKeypad()
     {
+        if (keypadObject == null)
+        {
+            return false;
+        }
+
         if (playerCamera == null)
         {
             return false;
         }
 
+        Transform keypadTransform = keypadObject.transform;
+
         RaycastHit hit;
-        if (!Physics.Raycast(playerCamera.position, playerCamera.forward, out hit, detectionRange))
+        if (Physics.Raycast(playerCamera.position, playerCamera.forward, out hit, detectionRange))
         {
-            return false;
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == keypadTransform || hitTransform.IsChildOf(keypadTransform) || keypadTransform.IsChildOf(hitTransform))
+            {
+                return true;
+            }
         }
 
-        Transform hitTransform = hit.collider.transform;
-        return hitTransform == transform || hitTransform.IsChildOf(transform) || transform.IsChildOf(hitTransform);
+        float distance = Vector3.Distance(playerCamera.position, keypadTransform.position);
+        if (distance <= detectionRange)
+        {
+            Vector3 direction = (keypadTransform.position - playerCamera.position).normalized;
+            float dot = Vector3.Dot(playerCamera.forward, direction);
+            return dot >= 0.85f;
+        }
+
+        return false;
     }
 
     private void OnDestroy()
@@ -122,6 +184,11 @@ public class KeyPad : MonoBehaviour
 
     public void AddDigit(string digit)
     {
+        if (keypadSolved)
+        {
+            return;
+        }
+
         if (enteredCode.Length >= correctCode.Length)
         {
             return;
@@ -149,17 +216,33 @@ public class KeyPad : MonoBehaviour
     {
         if (enteredCode == correctCode)
         {
+            keypadSolved = true;
+
             if (keypadAudioSource != null)
             {
                 keypadAudioSource.Play();
             }
 
-            if (doorToDestroy != null)
+            if (playerController != null)
             {
-                doorToDestroy.SetActive(false);
+                playerController.SetCodeRevealed(true);
             }
 
             CloseKeypad();
+
+            if (doorToDestroy != null)
+            {
+                Destroy(doorToDestroy);
+            }
+
+            if (keypadObject != null)
+            {
+                Destroy(keypadObject);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
         else
         {
@@ -182,11 +265,16 @@ public class KeyPad : MonoBehaviour
 
     public void OpenKeypad()
     {
+        if (keypadSolved || keypadOpen)
+        {
+            return;
+        }
+
         ClearCode();
 
-        if (keypadCanvas != null)
+        if (keypadUI != null)
         {
-            keypadCanvas.gameObject.SetActive(true);
+            keypadUI.SetActive(true);
         }
 
         keypadOpen = true;
@@ -218,9 +306,9 @@ public class KeyPad : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        if (keypadCanvas != null)
+        if (keypadUI != null)
         {
-            keypadCanvas.gameObject.SetActive(false);
+            keypadUI.SetActive(false);
         }
     }
 
