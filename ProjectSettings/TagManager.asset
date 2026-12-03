@@ -9,6 +9,7 @@ TagManager:
   - Battery
   - DoorCode
   - Door
+  - Chest
   layers:
   - Default
   - TransparentFX

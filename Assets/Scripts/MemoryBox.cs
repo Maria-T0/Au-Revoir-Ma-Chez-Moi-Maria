@@ -35,6 +35,16 @@ public class MemoryBox : MonoBehaviour
 
     void Start()
     {
+        if (doorCode != null)
+        {
+            doorCode.SetActive(false);
+        }
+
+        if (simonCanvas != null)
+        {
+            simonCanvas.SetActive(false);
+        }
+
         playerMovement = FindAnyObjectByType<playerMovement>();
 
         if (playerCamera == null)
