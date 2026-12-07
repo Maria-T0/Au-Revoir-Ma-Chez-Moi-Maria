@@ -6,7 +6,7 @@ using UnityEngine;
 public class playerMovement : MonoBehaviour
 {
     // Handles first-person movement, camera look, and nearby item interactions.
-    public float speed = 0f; 
+    public float speed = 5f; 
     public Transform playerCamera;
     public float mouseSensitivity = 100f;
     public float verticalClamp = 80f;
@@ -65,6 +65,7 @@ public class playerMovement : MonoBehaviour
 
         memoryBox = FindAnyObjectByType<MemoryBox>();
 
+        SetMovementLocked(false);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -83,6 +84,19 @@ public class playerMovement : MonoBehaviour
         {
             horizontalInput = Input.GetAxis("Horizontal");
             verticalInput = Input.GetAxis("Vertical");
+
+            if (Math.Abs(horizontalInput) < 0.01f)
+            {
+                horizontalInput = (Input.GetKey(KeyCode.D) ? 1f : 0f)
+                    - (Input.GetKey(KeyCode.A) ? 1f : 0f);
+            }
+
+            if (Math.Abs(verticalInput) < 0.01f)
+            {
+                verticalInput = (Input.GetKey(KeyCode.W) ? 1f : 0f)
+                    - (Input.GetKey(KeyCode.S) ? 1f : 0f);
+            }
+
             pendingMouseXInput += Input.GetAxis("Mouse X") * mouseSensitivity;
             mouseYInput = Input.GetAxis("Mouse Y") * mouseSensitivity;
             if (invertY) mouseYInput = -mouseYInput;
@@ -289,6 +303,14 @@ public class playerMovement : MonoBehaviour
         }
 
         GUI.Label(new Rect(0f, Screen.height - 100f, Screen.width, 40f), currentPrompt, promptStyle);
+    }
+
+    private void ResetMovementAndCursor()
+    {
+        // Explicitly reset player movement and cursor state.
+        SetMovementLocked(false);
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 }
 
