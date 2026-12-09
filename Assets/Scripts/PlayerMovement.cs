@@ -25,6 +25,8 @@ public class playerMovement : MonoBehaviour
     [SerializeField] private AudioSource doorCodePickupSound;
     [SerializeField] private AudioSource doorOpenSound;
     public static event Action DoorCodeCollected;
+    public static event Action<string> InteractableDialogueCompleted;
+
     private float horizontalInput;
     private float verticalInput;
     private float pendingMouseXInput;
@@ -183,6 +185,11 @@ public class playerMovement : MonoBehaviour
         return codeFound;
     }
 
+    public bool IsCodeRevealed()
+    {
+        return codeRevealed;
+    }
+
     public void SetCodeRevealed(bool revealed)
     {
         codeRevealed = revealed;
@@ -221,6 +228,7 @@ public class playerMovement : MonoBehaviour
                     keyCollected = true;
                     InteractionAudio.Play(Key_PickupSound, collider.transform.position, collider.transform);
                     Destroy(collider.gameObject);
+                    InteractableDialogueCompleted?.Invoke("Key");
                 }
                 else if (collider.CompareTag("Battery") && collectKeyPressed)
                 {
@@ -228,6 +236,7 @@ public class playerMovement : MonoBehaviour
                     if (battery != null && battery.IsPlayerInRange(transform.position))
                     {
                         battery.CollectBattery();
+                        InteractableDialogueCompleted?.Invoke("Battery");
                         Debug.Log("playerMovement: Battery collected by player.", this);
                     }
                 }
@@ -239,6 +248,7 @@ public class playerMovement : MonoBehaviour
                         InteractionAudio.Play(doorCodePickupSound, collider.transform.position, collider.transform);
                         Destroy(collider.gameObject);
                         DoorCodeCollected?.Invoke();
+                        InteractableDialogueCompleted?.Invoke("DoorCode");
                     }
                 }
             }
