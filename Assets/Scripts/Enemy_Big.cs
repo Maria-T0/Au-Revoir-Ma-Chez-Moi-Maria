@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-public class Enemy_Big : MonoBehaviour
+public class NavmeshFornoraesonotherthanIneededone : MonoBehaviour
 {
     [SerializeField] private NavMeshAgent agent;
     [SerializeField] private float patrolRadius = 8f;

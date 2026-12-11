@@ -10,6 +10,7 @@ TagManager:
   - DoorCode
   - Door
   - Chest
+  - 'PlayerCamera '
   layers:
   - Default
   - TransparentFX
